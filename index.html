@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>توقع نتائج المباريات</title>
+<style>
+body { font-family: Arial, sans-serif; background: #f5f5f5; text-align: center; padding: 20px; }
+h1 { color: #333; }
+input[type="text"], input[type="number"] { padding: 5px; margin: 5px; width: 60px; }
+button { padding: 10px 20px; margin: 10px; cursor: pointer; }
+.hidden { display: none; }
+.match { margin: 10px 0; }
+table { margin: 20px auto; border-collapse: collapse; width: 60%; }
+table, th, td { border: 1px solid #333; padding: 10px; }
+th { background: #333; color: #fff; }
+</style>
+</head>
+<body>
+
+<h1>توقع نتائج المباريات</h1>
+
+<!-- شاشة تسجيل الاسم + التوقعات -->
+<div id="predictions">
+  <p>أدخل اسمك:</p>
+  <input type="text" id="playerName" placeholder="اسمك">
+  <button onclick="startPredictions()">ابدأ</button>
+  <p id="registerMsg" style="color:red;"></p>
+
+  <div id="matches" class="hidden">
+    <div class="match">
+      <span>طربون - ماهركو:</span>
+      <input type="number" id="m1a" placeholder="طربون" min="0">
+      -
+      <input type="number" id="m1b" placeholder="ماهركو" min="0">
+    </div>
+    
+    <div class="match">
+      <span>عبسي - فواز:</span>
+      <input type="number" id="m2a" placeholder="عبسي" min="0">
+      -
+      <input type="number" id="m2b" placeholder="فواز" min="0">
+    </div>
+    
+    <div class="match">
+      <span>دربحة - ابو فلة:</span>
+      <input type="number" id="m3a" placeholder="دربحة" min="0">
+      -
+      <input type="number" id="m3b" placeholder="ابو فلة" min="0">
+    </div>
+    
+    <div class="match">
+      <span>الياس - شونق:</span>
+      <input type="number" id="m4a" placeholder="الياس" min="0">
+      -
+      <input type="number" id="m4b" placeholder="شونق" min="0">
+    </div>
+    
+    <button onclick="submitPredictions()">إرسال التوقع</button>
+  </div>
+</div>
+
+<!-- شاشة إدخال النتائج الصحيحة -->
+<div id="results" class="hidden">
+  <h2>أدخل النتائج الصحيحة</h2>
+  
+  <div class="match">
+    <span>طربون - ماهركو:</span>
+    <input type="number" id="r1a" placeholder="طربون" min="0">
+    -
+    <input type="number" id="r1b" placeholder="ماهركو" min="0">
+  </div>
+  
+  <div class="match">
+    <span>عبسي - فواز:</span>
+    <input type="number" id="r2a" placeholder="عبسي" min="0">
+    -
+    <input type="number" id="r2b" placeholder="فواز" min="0">
+  </div>
+  
+  <div class="match">
+    <span>دربحة - ابو فلة:</span>
+    <input type="number" id="r3a" placeholder="دربحة" min="0">
+    -
+    <input type="number" id="r3b" placeholder="ابو فلة" min="0">
+  </div>
+  
+  <div class="match">
+    <span>الياس - شونق:</span>
+    <input type="number" id="r4a" placeholder="الياس" min="0">
+    -
+    <input type="number" id="r4b" placeholder="شونق" min="0">
+  </div>
+  
+  <button onclick="calculateResults()">اعرض النقاط</button>
+</div>
+
+<!-- جدول النتائج النهائي -->
+<div id="scoreboard" class="hidden">
+  <h2>النتيجة النهائية</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>اللاعب</th>
+        <th>النقاط</th>
+      </tr>
+    </thead>
+    <tbody id="scoreTable"></tbody>
+  </table>
+</div>
+
+<!-- زر تسجيل الدخول كمشرف -->
+<button onclick="showAdminButton()">تسجيل الدخول كمشرف</button>
+<!-- زر غلق التصويت مخفي افتراضياً -->
+<button id="adminButton" style="display:none;" onclick="closeVoting()">غلق التصويت وإدخال النتائج</button>
+
+<script>
+let players = [];
+let votingOpen = true;
+
+// كلمة سر المشرف
+const adminPassword = "1234"; // غيرها لكلمة سر خاصة
+
+function startPredictions() {
+  if(!votingOpen) {
+    alert("تم غلق التوقعات.");
+    return;
+  }
+  
+  const nameInput = document.getElementById('playerName');
+  const name = nameInput.value.trim();
+  const msg = document.getElementById('registerMsg');
+  
+  if (!name) { msg.textContent = "الرجاء إدخال اسمك"; return; }
+  if (players.some(p => p.name === name)) { msg.textContent = "هذا الاسم مستخدم مسبقًا"; return; }
+  
+  players.push({name: name, predictions: [], score: 0});
+  nameInput.disabled = true;
+  msg.textContent = '';
+  
+  document.getElementById('matches').classList.remove('hidden');
+}
+
+function submitPredictions() {
+  if(!votingOpen) {
+    alert("تم غلق التوقعات.");
+    return;
+  }
+  
+  const name = document.getElementById('playerName').value.trim();
+  const player = players.find(p => p.name === name);
+  
+  player.predictions = [
+    [Math.max(0, Number(document.getElementById('m1a').value)), Math.max(0, Number(document.getElementById('m1b').value))],
+    [Math.max(0, Number(document.getElementById('m2a').value)), Math.max(0, Number(document.getElementById('m2b').value))],
+    [Math.max(0, Number(document.getElementById('m3a').value)), Math.max(0, Number(document.getElementById('m3b').value))],
+    [Math.max(0, Number(document.getElementById('m4a').value)), Math.max(0, Number(document.getElementById('m4b').value))]
+  ];
+  
+  alert("تم إرسال توقعك بنجاح!");
+  document.getElementById('matches').classList.add('hidden');
+}
+
+// إغلاق التصويت
+function closeVoting() {
+  votingOpen = false;
+  alert("تم غلق التوقعات.");
+  document.getElementById('predictions').classList.add('hidden');
+  document.getElementById('results').classList.remove('hidden');
+}
+
+// إظهار زر المشرف بعد إدخال كلمة السر
+function showAdminButton() {
+  const pw = prompt("أدخل كلمة سر المشرف:");
+  if(pw === adminPassword){
+    document.getElementById("adminButton").style.display = "inline-block";
+  } else {
+    alert("كلمة السر خاطئة!");
+  }
+}
+
+function calculateResults() {
+  const actualResults = [
+    [Math.max(0, Number(document.getElementById('r1a').value)), Math.max(0, Number(document.getElementById('r1b').value))],
+    [Math.max(0, Number(document.getElementById('r2a').value)), Math.max(0, Number(document.getElementById('r2b').value))],
+    [Math.max(0, Number(document.getElementById('r3a').value)), Math.max(0, Number(document.getElementById('r3b').value))],
+    [Math.max(0, Number(document.getElementById('r4a').value)), Math.max(0, Number(document.getElementById('r4b').value))]
+  ];
+  
+  players.forEach(player => {
+    player.score = 0;
+    for (let i = 0; i < 4; i++) {
+      if (player.predictions[i][0] === actualResults[i][0] &&
+          player.predictions[i][1] === actualResults[i][1]) {
+        player.score++;
+      }
+    }
+  });
+  
+  // عرض النتائج
+  const table = document.getElementById('scoreTable');
+  table.innerHTML = '';
+  players.sort((a,b)=>b.score-a.score);
+  players.forEach(p => {
+    const row = document.createElement('tr');
+    row.innerHTML = `<td>${p.name}</td><td>${p.score}</td>`;
+    table.appendChild(row);
+  });
+  
+  document.getElementById('results').classList.add('hidden');
+  document.getElementById('scoreboard').classList.remove('hidden');
+}
+</script>
+
+</body>
+</html>
